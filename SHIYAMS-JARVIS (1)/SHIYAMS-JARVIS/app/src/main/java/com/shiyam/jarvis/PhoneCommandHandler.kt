@@ -10,7 +10,9 @@ import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.BatteryManager
+import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
@@ -36,8 +38,10 @@ class PhoneCommandHandler(private val context: Context) {
                 text.contains("volume up") || text.contains("increase volume") || text.contains("louder") -> volume(true)
                 text.contains("volume down") || text.contains("decrease volume") || text.contains("quieter") -> volume(false)
                 text.contains("battery") -> battery()
-                text.contains("what time") || text == "time" || text.contains("current time") ->
+                isTimeQuestion(text) ->
                     "The time is ${SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())}."
+                text.startsWith("call ") || text.startsWith("phone ") || text.startsWith("dial ") -> callSomeone(text)
+                isTextMessage(text) -> textSomeone(text)
                 text.contains("today's date") || text.contains("what date") || text.contains("what day") || text == "date" ->
                     "Today is ${SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())}."
                 text.contains("alarm") && (text.contains("set") || text.contains("wake me")) -> createAlarm(text)
@@ -58,6 +62,68 @@ class PhoneCommandHandler(private val context: Context) {
             "I couldn't complete that action. Please check the required app or permission."
         }
     }
+
+    // ---- Calls and SMS ---------------------------------------------------------------------------
+
+    private fun isTimeQuestion(t: String): Boolean =
+        t == "time" || t.contains("current time") || t.contains("time now") ||
+            (t.length <= 30 && Regex("\\btime\\b").containsMatchIn(t) && Regex("^(what|tell|show|say|do you)").containsMatchIn(t))
+
+    private fun isTextMessage(t: String): Boolean =
+        Regex("^(send (a |an )?(text|sms|message)( message)?( to)?|text|sms|message)\\s+\\S+").containsMatchIn(t)
+
+    /** Opens the dialer with the number filled in; you press the green call button to confirm. */
+    private fun callSomeone(t: String): String {
+        val who = t.replace(Regex("^(call|phone|dial)\\s+"), "").trim()
+        if (who.isBlank()) return "Who should I call?"
+        val number = resolveNumber(who) ?: return noContactMessage(who)
+        return launch(
+            Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))),
+            "Calling $who. Press the call button to confirm."
+        )
+    }
+
+    /** Opens the SMS composer with the message filled in; you press Send to confirm. */
+    private fun textSomeone(t: String): String {
+        val rest = t.replace(Regex("^(send (a |an )?(text|sms|message)( message)?( to)?|text|sms|message)\\s+"), "").trim()
+        val split = Regex("\\s+(saying|that says|says|with message|that)\\s+").find(rest)
+        val who: String
+        val body: String
+        if (split != null) {
+            who = rest.substring(0, split.range.first).trim()
+            body = rest.substring(split.range.last + 1).trim()
+        } else {
+            who = rest.substringBefore(' ').trim()
+            body = rest.substringAfter(' ', "").trim()
+        }
+        if (who.isBlank()) return "Who should I message?"
+        val number = resolveNumber(who) ?: return noContactMessage(who)
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)))
+            .putExtra("sms_body", body)
+        return launch(intent, "Message to $who is ready. Press Send to confirm.")
+    }
+
+    /** A spoken phone number, or a contact name looked up in the address book. */
+    private fun resolveNumber(who: String): String? {
+        val digits = who.replace(Regex("[\\s-]"), "")
+        if (digits.matches(Regex("\\+?\\d{3,15}"))) return digits
+        if (!hasContactsPermission()) return null
+        val cursor = context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+            arrayOf("%$who%"),
+            null
+        ) ?: return null
+        cursor.use { return if (it.moveToFirst()) it.getString(0) else null }
+    }
+
+    private fun hasContactsPermission(): Boolean =
+        context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+    private fun noContactMessage(who: String): String =
+        if (!hasContactsPermission()) "I need contacts permission to find $who. Open JARVIS, tap Activate and allow contacts."
+        else "I couldn't find $who in your contacts."
 
     // ---- Control of other apps (needs the JARVIS accessibility service) ----------------------------
 
