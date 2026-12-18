@@ -1,0 +1,55 @@
+name: Build JARVIS debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Finds the folder that contains settings.gradle.kts, wherever it was uploaded.
+      - name: Locate Android project
+        id: locate
+        run: |
+          FILE=$(find . -name settings.gradle.kts -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "::error::settings.gradle.kts not found. Upload the project files to the repository."
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Android project found in: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The ubuntu-latest runner already includes the Android SDK (ANDROID_HOME).
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          build-root-directory: ${{ steps.locate.outputs.dir }}
+
+      - name: Build debug APK
+        working-directory: ${{ steps.locate.outputs.dir }}
+        env:
+          # Optional repository secret. Without it the app builds, but AI answers are disabled.
+          ORG_GRADLE_PROJECT_JARVIS_GEMINI_API_KEY: ${{ secrets.JARVIS_GEMINI_API_KEY }}
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shiyams-jarvis-debug-apk
+          path: ${{ steps.locate.outputs.dir }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
