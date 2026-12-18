@@ -57,6 +57,10 @@ JARVIS keeps listening while other apps are open. To let it act inside them, tap
 Examples: “Jarvis, open Instagram” · “go back” · “go home” · “scroll down” · “tap Search” · “type hello” · “recent apps” · “take a screenshot” · “lock the screen”.
 For safety JARVIS refuses to tap items such as pay, buy, transfer or delete. Some apps (banking, password screens) block accessibility control on purpose.
 
+## Animated home screen
+
+The static wallpaper is replaced by `HoloSuitView`: an original blue holographic armor built from 20 pieces that fly in along glowing beams, lock together, then power up. The sound effects (whooshes, metal snaps, power-up sweep, boom) are synthesized in `SuitSound.kt`, so no audio or video files are needed. It plays each time the app opens. **Tap** the screen to replay it, **long-press** to mute or unmute. Put `HoloSuitView.kt` and `SuitSound.kt` next to the other Kotlin files; the old `shiyams_jarvis_wallpaper` drawable is no longer used and can stay or be deleted.
+
 ## Notes and limitations
 
 - Phones from some brands (Xiaomi, Oppo, Vivo, Samsung, OnePlus…) kill background services aggressively. Set the app's battery usage to **Unrestricted/No restrictions** for reliable always-listening.
