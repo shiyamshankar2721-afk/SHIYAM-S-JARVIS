@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -5,14 +6,82 @@
     android:layout_height="match_parent"
     android:background="#050B18">
 
-    <!-- The wallpaper already contains the SHIYAM'S JARVIS title and the mic core. -->
     <com.shiyam.jarvis.HoloSuitView
-    android:id="@+id/holoSuit"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent" />
+        android:id="@+id/holoSuit"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
     <LinearLayout
         android:id="@+id/panel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="#CC050B18"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="JARVIS STANDBY"
+            android:textColor="#00D9FF"
+            android:textSize="20sp"
+            android:gravity="center"
+            android:padding="8dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="YOU SAID"
+            android:textColor="#00D9FF" />
+
+        <TextView
+            android:id="@+id/transcript"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Waiting for voice command..."
+            android:textColor="#FFFFFF"
+            android:padding="6dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="JARVIS RESPONSE"
+            android:textColor="#00D9FF" />
+
+        <TextView
+            android:id="@+id/response"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Systems ready."
+            android:textColor="#FFFFFF"
+            android:padding="6dp" />
+
+        <Button
+            android:id="@+id/start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ACTIVATE JARVIS" />
+
+        <Button
+            android:id="@+id/stop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="STOP JARVIS" />
+
+        <Button
+            android:id="@+id/overlay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ENABLE OVERLAY PERMISSION" />
+
+        <Button
+            android:id="@+id/accessibility"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ENABLE ACCESSIBILITY" />
+
+    </LinearLayout>
+
+</FrameLayout>
