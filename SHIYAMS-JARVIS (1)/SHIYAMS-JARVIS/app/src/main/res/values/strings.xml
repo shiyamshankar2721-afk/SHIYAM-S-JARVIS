@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SHIYAM’S JARVIS</string>
+    <string name="accessibility_description">Lets JARVIS follow your spoken commands in other apps: go home or back, scroll, tap a button by its name, and type text. JARVIS only acts when you give a voice command.</string>
+</resources>
